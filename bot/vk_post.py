@@ -19,7 +19,50 @@ import json, os, datetime, urllib.request, urllib.parse, ssl
 API = "https://api.vk.com/method"
 V = "5.199"
 SITE = "Полные разборы: https://znak-sudby.ru"
-BOT = os.path.dirname(os.path.abspath(__file__))
+BOT = os.environ.get("VK_BOT_DIR") or os.path.dirname(os.path.abspath(__file__))
+STATE = os.path.join(BOT, "vk_queue_state.json")
+
+
+def load_state():
+    """Счётчик скользящей очереди (правка 29.11): bot/vk_queue_state.json."""
+    try:
+        return json.load(open(STATE, encoding="utf-8"))
+    except Exception:
+        return {"current_index": 0}
+
+
+def save_state(state):
+    json.dump(state, open(STATE, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def pick_post():
+    """Скользящая очередь (правка 29.11) вместо q[(день-1)%12]: пост по счётчику
+    current_index из vk_queue_state.json; посты с article_live: False пропускаются
+    (индекс двигается дальше), при конце очереди — возврат к 0.
+    Возврат (item, next_index, current_index)."""
+    q = json.load(open(os.path.join(BOT, "vk_queue.json"), encoding="utf-8"))
+    st = load_state()
+    idx = st.get("current_index", 0)
+    if not isinstance(idx, int) or idx < 0 or idx >= len(q):
+        idx = 0
+    n = len(q)
+    for _ in range(n):
+        item = q[idx]
+        if not (isinstance(item, dict) and item.get("article_live") is False):
+            return item, (idx + 1) % n, idx
+        print("ПРОПУСК (article_live False): plan_no", item.get("plan_no", idx), flush=True)
+        idx = (idx + 1) % n
+    item = q[idx]
+    return item, (idx + 1) % n, idx
+
+
+def queue_text(date_str):
+    """Текст выбранного скользящей очередью поста (date_str больше не влияет на выбор)."""
+    item, _nxt, _idx = pick_post()
+    text = item["text"] if isinstance(item, dict) else item
+    if not text.rstrip().endswith(SITE):
+        text = text.rstrip() + "\n\n" + SITE
+    return text
 
 
 def api(method, params, token):
@@ -34,17 +77,16 @@ def api(method, params, token):
     return out["response"]
 
 
-def queue_text(date_str):
-    q = json.load(open(os.path.join(BOT, "vk_queue.json"), encoding="utf-8"))
-    dd = int(date_str[:2])
-    item = q[(dd - 1) % len(q)]
-    text = item["text"] if isinstance(item, dict) else item
-    if not text.rstrip().endswith(SITE):
-        text = text.rstrip() + "\n\n" + SITE
-    return text
-
-
-def cover(date_str):
+def cover(date_str, item=None):
+    # правка 29.11: обложка поста из очереди cover_file (vk_cover_<plan_no>.png,
+    # gif-пара приоритетна — docs-путь); не найдена → fallback «карта дня» (старая логика)
+    if isinstance(item, dict) and item.get("cover_file"):
+        cf = item["cover_file"]
+        stem = os.path.join(BOT, "img", cf[:-4] if cf.lower().endswith(".png") else cf)
+        for cand in (stem + ".gif", os.path.join(BOT, "img", cf), stem + ".png"):
+            if os.path.exists(cand):
+                return cand
+        print("WARN cover_file не найден:", cf, "— fallback карта дня", flush=True)
     for ext in (".gif", ".png"):
         prep = os.path.join(BOT, "img", f"next_cover_vk_{date_str[:5]}{ext}")
         if os.path.exists(prep):
@@ -212,12 +254,33 @@ def main():
     custom = os.environ.get("VK_CUSTOM_TEXT", "").strip()
     if len(sys.argv) > 2 and sys.argv[1] == "post" and sys.argv[2].strip():
         custom = sys.argv[2].strip()
-    text = custom if custom else queue_text(date_str)
+    chosen = next_idx = cur_idx = None
+    if custom:
+        text = custom
+    else:
+        chosen, next_idx, cur_idx = pick_post()
+        text = chosen["text"] if isinstance(chosen, dict) else chosen
     if not text.rstrip().endswith(SITE):
         text = text.rstrip() + "\n\n" + SITE
     if len(sys.argv) > 1 and sys.argv[1] == "print":
         print(text, "\n" + "=" * 40, "\nдлина:", len(text))
-        print("[cover]:", cover(date_str))
+        if chosen is not None:
+            print("[selected] idx", cur_idx, "plan_no", chosen.get("plan_no"),
+                  "| next_index будет", next_idx, "(print счётчик НЕ двигает)")
+        print("[cover]:", cover(date_str, chosen))
+        return
+    # DRY-RUN (VK_DRY_RUN=1): полный цикл выбора и инкремента счётчика
+    # БЕЗ публикации и ВК-вызовов — ручной тест скользящей очереди (29.11).
+    if os.environ.get("VK_DRY_RUN", "").strip() == "1":
+        cv = cover(date_str, chosen)
+        if chosen is not None:
+            st = load_state()
+            st["current_index"] = next_idx
+            save_state(st)
+        print("DRY-RUN: публикация НЕ выполнялась, ВК-вызовов нет")
+        print("selected idx:", cur_idx, "plan_no:", (chosen or {}).get("plan_no"),
+              "-> state current_index =", next_idx)
+        print("[cover]:", cv)
         return
     token, group_id = os.environ.get("VK_ACCESS_TOKEN"), os.environ.get("VK_GROUP_ID")
     if not (token and group_id):
@@ -343,7 +406,13 @@ def main():
             return
     test_attach = os.environ.get("VK_TEST_ATTACH", "").strip()
     pre = preloaded_photo(date_str, group_id)
-    pid, att = post(text, token, group_id, cover(date_str), pre or (test_attach or None))
+    pid, att = post(text, token, group_id, cover(date_str, chosen), pre or (test_attach or None))
+    # скользящая очередь: счётчик двигается только после факта публикации (29.11)
+    if chosen is not None:
+        st = load_state()
+        st["current_index"] = next_idx
+        save_state(st)
+        print("скользящая очередь: current_index ->", next_idx)
     if test_attach:
         print("TEST_ATTACH used:", test_attach)
     # факт-контроль: что реально прикреплено к посту (24.11 пост ушёл без картинки
