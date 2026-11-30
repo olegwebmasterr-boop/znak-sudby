@@ -99,7 +99,7 @@
   "theme": "Ритуал на привлечение денег",
   "offer": "ПОЛНЫЙ (Герман)",
   "article_url": "https://znak-sudby.ru/numerologiya/ritual-na-privlechenie-deneg/",
-  "article_live": false,
+  "article_live": true,
   "note": "в vk_queue.json добавлять только после выхода статьи, вписав в конец строку-ссылку",
   "cover_file": "vk_cover_7.png"
  },
