@@ -119,7 +119,7 @@
   "theme": "Молитва Спиридону Тримифунтскому на деньги",
   "offer": "ПОЛНЫЙ (Герман, день 1)",
   "article_url": "https://znak-sudby.ru/angely/molitva-spiridonu-na-dengi/",
-  "article_live": true,
+  "article_live": false,
   "note": "в vk_queue.json добавлять только после выхода статьи, вписав в конец строку-ссылку",
   "cover_file": "vk_cover_9.png"
  },
