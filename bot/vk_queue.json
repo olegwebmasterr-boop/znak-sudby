@@ -139,7 +139,7 @@
   "theme": "Почему не идут деньги (хаб)",
   "offer": "ПОЛНЫЙ (Герман)",
   "article_url": "https://znak-sudby.ru/numerologiya/pochemu-ne-idut-dengi/",
-  "article_live": false,
+  "article_live": true,
   "note": "в vk_queue.json добавлять только после выхода статьи, вписав в конец строку-ссылку",
   "cover_file": "vk_cover_11.png"
  },
