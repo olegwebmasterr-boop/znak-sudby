@@ -149,7 +149,7 @@
   "theme": "Лавровый лист для привлечения денег",
   "offer": "МЯГКИЙ (Герман)",
   "article_url": "https://znak-sudby.ru/primety/lavrovy-list-dlya-deneg/",
-  "article_live": false,
+  "article_live": true,
   "note": "в vk_queue.json добавлять только после выхода статьи, вписав в конец строку-ссылку",
   "cover_file": "vk_cover_12.png"
  },
