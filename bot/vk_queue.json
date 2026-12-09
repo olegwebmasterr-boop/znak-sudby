@@ -189,7 +189,7 @@
   "theme": "Молитва Николаю Чудотворцу о здравии",
   "offer": "МЯГКИЙ (Герман, день 2)",
   "article_url": "https://znak-sudby.ru/angely/molitva-nikolayu-chudotvortsu-o-zdravii/",
-  "article_live": false,
+  "article_live": true,
   "note": "в vk_queue.json добавлять только после выхода статьи, вписав в конец строку-ссылку",
   "cover_file": "vk_cover_16.png"
  },
