@@ -219,7 +219,7 @@
   "theme": "Молитва Матроне Московской о здравии",
   "offer": "МЯГКИЙ (Герман, день 2)",
   "article_url": "https://znak-sudby.ru/angely/molitva-matrone-o-zdravii/",
-  "article_live": false,
+  "article_live": true,
   "note": "в vk_queue.json добавлять только после выхода статьи, вписав в конец строку-ссылку",
   "cover_file": "vk_cover_19.png"
  },
