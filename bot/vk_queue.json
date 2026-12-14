@@ -239,7 +239,7 @@
   "theme": "Как найти своё предназначение",
   "offer": "ПОЛНЫЙ (Герман, день 3)",
   "article_url": "https://znak-sudby.ru/numerologiya/kak-nayti-prednaznachenie/",
-  "article_live": false,
+  "article_live": true,
   "note": "в vk_queue.json добавлять только после выхода статьи, вписав в конец строку-ссылку",
   "cover_file": "vk_cover_21.png"
  },
