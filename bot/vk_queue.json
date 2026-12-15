@@ -249,7 +249,7 @@
   "theme": "Как поставить защиту на себя",
   "offer": "ПОЛНЫЙ (Герман: бонус за регистрацию)",
   "article_url": "https://znak-sudby.ru/angely/zashchita-na-sebya-i-semyu/",
-  "article_live": false,
+  "article_live": true,
   "note": "в vk_queue.json добавлять только после выхода статьи, вписав в конец строку-ссылку",
   "cover_file": "vk_cover_22.png"
  },
